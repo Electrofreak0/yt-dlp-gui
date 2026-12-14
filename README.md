@@ -26,7 +26,7 @@ See [Releases](../../releases) for ready-to-run builds:
 | Linux x64 | `ytdlp-gui-<version>-linux-x64.tar.gz` |
 | Linux ARM64 | `ytdlp-gui-<version>-linux-arm64.tar.gz` |
 
-Mac and Linux packages are built by GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) and attached automatically when a release is published on GitHub (with a tag like `v2.0.4`).
+Mac, Linux and Windows packages are built by GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) and attached automatically when a release is published on GitHub (with a tag like `v2.0.4`).
 
 The Windows build uses .NET Framework 4.8, which comes with Windows. The Mac and Linux builds are self-contained (.NET doesn't need to be installed).
 Install steps are in [mac-linux/README.txt](mac-linux/README.txt).

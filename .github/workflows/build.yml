@@ -1,16 +1,17 @@
-# Builds the macOS and Linux apps.
+# Builds the macOS, Linux and Windows apps.
+# Release notes for a tag come from .github/release-notes/<tag>.md (GitHub's own notes if there's no such file).
 #  - Every push to master that touches the app: packages are uploaded as workflow artifacts
 #    (Actions tab > the run > Artifacts).
 #  - Pushing a tag like v2.0.4: the same packages are also attached to a GitHub release for that tag.
 # The Mac app is built on GitHub's Apple Silicon runner, where it is signed (ad hoc) and packed in a .dmg,
 # so it opens without Terminal. It is not notarized: the first launch needs Privacy & Security > Open Anyway.
-name: Build Mac and Linux apps
+name: Build Mac, Linux and Windows apps
 
 on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ['mac-linux/**', '.github/workflows/build.yml']
+    paths: ['mac-linux/**', 'windows/**', '.github/**']
     tags: ['v*']
 
 permissions:
@@ -44,6 +45,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          name: yt-dlp GUI ${{ github.ref_name }}
+          body_path: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) != '' && format('.github/release-notes/{0}.md', github.ref_name) || '' }}
+          generate_release_notes: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) == '' }}
           files: mac-linux/dist/*
 
   linux:
@@ -64,4 +68,45 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          name: yt-dlp GUI ${{ github.ref_name }}
+          body_path: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) != '' && format('.github/release-notes/{0}.md', github.ref_name) || '' }}
+          generate_release_notes: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) == '' }}
           files: mac-linux/dist/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (.NET Framework 4.8, Release)
+        run: dotnet build windows/YtDlpGui.sln -c Release
+      - name: Package
+        shell: pwsh
+        run: |
+          [xml]$p = Get-Content windows/YtDlpGui/YtDlpGui.csproj
+          $v = ($p.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          $name = "ytdlp-gui-$v-windows"
+          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+          Copy-Item "windows/YtDlpGui/bin/Release/yt-dlp GUI.exe", "windows/YtDlpGui/bin/Release/yt-dlp GUI.exe.config" "dist/$name/"
+          @(
+            "yt-dlp GUI for Windows 10/11",
+            "",
+            "Run ""yt-dlp GUI.exe"". No installation is needed: it uses .NET Framework 4.8, which comes with Windows.",
+            "On first launch it downloads yt-dlp, ffmpeg and Deno into %LOCALAPPDATA%\ytdlp-gui\bin.",
+            "",
+            "Windows SmartScreen may say ""Windows protected your PC"" because the app is not code-signed.",
+            "Click ""More info"", then ""Run anyway""."
+          ) | Set-Content "dist/$name/README.txt"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
+          Remove-Item -Recurse "dist/$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytdlp-gui-windows
+          path: dist/*.zip
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: yt-dlp GUI ${{ github.ref_name }}
+          body_path: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) != '' && format('.github/release-notes/{0}.md', github.ref_name) || '' }}
+          generate_release_notes: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) == '' }}
+          files: dist/*.zip

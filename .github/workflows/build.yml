@@ -2,7 +2,8 @@
 # Release notes for a tag come from .github/release-notes/<tag>.md (GitHub's own notes if there's no such file).
 #  - Every push to master that touches the app: packages are uploaded as workflow artifacts
 #    (Actions tab > the run > Artifacts).
-#  - Pushing a tag like v2.0.4: the same packages are also attached to a GitHub release for that tag.
+#  - Publishing a release on GitHub (Releases > Draft a new release, tag like v2.0.4 > Publish): the same packages
+#    are built and attached to that release, with notes from .github/release-notes/<tag>.md if that file exists.
 # The Mac app is built on GitHub's Apple Silicon runner, where it is signed (ad hoc) and packed in a .dmg,
 # so it opens without Terminal. It is not notarized: the first launch needs Privacy & Security > Open Anyway.
 name: Build Mac, Linux and Windows apps
@@ -12,10 +13,11 @@ on:
   push:
     branches: [master]
     paths: ['mac-linux/**', 'windows/**', '.github/**']
-    tags: ['v*']
+  release:
+    types: [published]   # publishing a release on GitHub builds everything and attaches it to that release
 
 permissions:
-  contents: write   # only used to attach files to a release when a tag is pushed
+  contents: write   # only used to attach files to a published release
 
 jobs:
   macos:
@@ -42,10 +44,9 @@ jobs:
           name: ytdlp-gui-macos-arm64
           path: mac-linux/dist/*
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          name: yt-dlp GUI ${{ github.ref_name }}
           body_path: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) != '' && format('.github/release-notes/{0}.md', github.ref_name) || '' }}
           generate_release_notes: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) == '' }}
           files: mac-linux/dist/*
@@ -65,10 +66,9 @@ jobs:
           name: ytdlp-gui-linux
           path: mac-linux/dist/*
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          name: yt-dlp GUI ${{ github.ref_name }}
           body_path: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) != '' && format('.github/release-notes/{0}.md', github.ref_name) || '' }}
           generate_release_notes: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) == '' }}
           files: mac-linux/dist/*
@@ -103,10 +103,9 @@ jobs:
           name: ytdlp-gui-windows
           path: dist/*.zip
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          name: yt-dlp GUI ${{ github.ref_name }}
           body_path: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) != '' && format('.github/release-notes/{0}.md', github.ref_name) || '' }}
           generate_release_notes: ${{ hashFiles(format('.github/release-notes/{0}.md', github.ref_name)) == '' }}
           files: dist/*.zip

@@ -162,10 +162,12 @@ namespace YtDlpGui
         };
 
         /// <summary>A switch with its label on the right (the Windows app's toggle check boxes).</summary>
-        public static ToggleSwitch Toggle(string label) => new ToggleSwitch
+        /// <summary>A switch with its label beside it; long labels wrap instead of running under neighbouring controls.</summary>
+        public static ToggleSwitch Toggle(string label)
         {
-            OnContent = label, OffContent = label, Margin = new Thickness(0, -6, 0, -6), Foreground = B(Text),
-        };
+            TextBlock L() => new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            return new ToggleSwitch { OnContent = L(), OffContent = L(), Margin = new Thickness(0, -6, 0, -6), Foreground = B(Text) };
+        }
 
         public static RadioButton Radio(string text, string group) => new RadioButton
         {
@@ -208,6 +210,55 @@ namespace YtDlpGui
             var p = new StackPanel { Spacing = spacing };
             foreach (var c in children) p.Children.Add(c);
             return p;
+        }
+    }
+}
+
+namespace YtDlpGui
+{
+    /// <summary>
+    /// A tab that VoiceOver and other macOS accessibility clients can select. On macOS, Avalonia turns the accessibility
+    /// "press" action into Invoke, but a plain TabItem only supports Select, so pressing a tab did nothing. This tab
+    /// also accepts Invoke (and looks exactly like a TabItem).
+    /// </summary>
+    public class AccessibleTabItem : Avalonia.Controls.TabItem
+    {
+        protected override System.Type StyleKeyOverride => typeof(Avalonia.Controls.TabItem);
+        protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+        sealed class Peer : Avalonia.Automation.Peers.ListItemAutomationPeer, Avalonia.Automation.Provider.IInvokeProvider
+        {
+            public Peer(AccessibleTabItem owner) : base(owner) { }
+            protected override Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() =>
+                Avalonia.Automation.Peers.AutomationControlType.TabItem;
+            public void Invoke() => ((Avalonia.Controls.TabItem)Owner).IsSelected = true;
+        }
+    }
+}
+
+namespace YtDlpGui
+{
+    /// <summary>
+    /// A menu item that VoiceOver and other macOS accessibility clients can choose. Avalonia's menu items expose no
+    /// accessibility action, so pressing one did nothing; this one runs its Click handlers and closes the menu.
+    /// </summary>
+    public class AccessibleMenuItem : Avalonia.Controls.MenuItem
+    {
+        protected override System.Type StyleKeyOverride => typeof(Avalonia.Controls.MenuItem);
+        protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+        sealed class Peer : Avalonia.Automation.Peers.ControlAutomationPeer, Avalonia.Automation.Provider.IInvokeProvider
+        {
+            public Peer(AccessibleMenuItem owner) : base(owner) { }
+            protected override Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() =>
+                Avalonia.Automation.Peers.AutomationControlType.MenuItem;
+            public void Invoke()
+            {
+                var item = (Avalonia.Controls.MenuItem)Owner;
+                if (!item.IsEffectivelyEnabled) return;
+                item.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
+                Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<Avalonia.Controls.MenuBase>(item)?.Close();
+            }
         }
     }
 }

@@ -18,6 +18,8 @@ namespace YtDlpGui
         [DataMember] public string Mode = "video";          // video | audio | custom
         [DataMember] public string Quality = "best";
         [DataMember] public string Container = "mp4";
+        /// <summary>Prefer H.264 video and AAC audio in MP4/MOV, so QuickTime, Photos and iOS can play the file (on by default on macOS).</summary>
+        [DataMember] public bool QuickTime = Platform.IsMac;
         [DataMember] public string AudioFormat = "mp3";
         [DataMember] public string AudioQualityMode = "VBR"; // VBR | CBR
         [DataMember] public string AudioQuality = "0";       // VBR: 0 (best) - 10 (worst); CBR: bitrate like "192K"

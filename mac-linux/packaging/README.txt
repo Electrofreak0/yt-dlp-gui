@@ -1,4 +1,4 @@
-yt-dlp GUI 2.0.2 for macOS (Apple Silicon) and Linux
+yt-dlp GUI 2.0.3 for macOS (Apple Silicon) and Linux
 ====================================================
 
 This is a cross-platform version of the Windows yt-dlp GUI. It has the same features:
@@ -9,7 +9,7 @@ its own data folder. Each download is checked against its published SHA-256 chec
 
 macOS (M1 or later, macOS 12+)
 ------------------------------
-1. Unzip ytdlp-gui-2.0.2-macos-arm64.zip.
+1. Unzip ytdlp-gui-2.0.3-macos-arm64.zip.
 2. Open Terminal, type "bash " (with a space), drag install-mac.sh onto the window,
    and press Return.
    This copies the app to Applications. The app isn't notarized by Apple, so the
@@ -31,10 +31,10 @@ Browser cookies on a Mac (Advanced tab > Cookies from browser):
 
 Linux (x64 or arm64)
 --------------------
-1. tar -xzf ytdlp-gui-2.0.2-linux-x64.tar.gz      (use linux-arm64 on ARM)
-2. Run it in place:    ./ytdlp-gui-2.0.2-linux-x64/ytdlp-gui
+1. tar -xzf ytdlp-gui-2.0.3-linux-x64.tar.gz      (use linux-arm64 on ARM)
+2. Run it in place:    ./ytdlp-gui-2.0.3-linux-x64/ytdlp-gui
    Or install it for your user, with an app-menu entry:
-                       bash ytdlp-gui-2.0.2-linux-x64/install-linux.sh
+                       bash ytdlp-gui-2.0.3-linux-x64/install-linux.sh
    (Uninstall: run install-linux.sh --uninstall.)
 
 The app needs X11 or XWayland, plus fontconfig. Both are present on normal desktop

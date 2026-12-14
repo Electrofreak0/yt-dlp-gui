@@ -74,8 +74,12 @@ namespace YtDlpGui
                 case WindowLayout.SideBySide:
                 case WindowLayout.MainAndLinks:
                 {
-                    int rightW = Math.Max(minLinks.Width, Math.Min((int)(780 * sc), inner.Width - cur.Width - g));
+                    // Links/Output column: up to 780 wide; shrink the main window (not below its minimum) so it gets at
+                    // least 600 where the screen allows. The two columns never overlap.
+                    int rightW = Math.Min((int)(780 * sc), Math.Max(minLinks.Width, inner.Width - g - cur.Width));
+                    if (rightW < (int)(600 * sc)) rightW = Math.Max(minLinks.Width, Math.Min((int)(600 * sc), inner.Width - g - minMain.Width));
                     int mainW = Math.Max(minMain.Width, Math.Min(cur.Width, inner.Width - g - rightW));
+                    if (mainW + g + rightW > inner.Width) rightW = Math.Max(minLinks.Width, inner.Width - g - mainW);
                     int h = cur.Height;
                     int x = inner.X + Math.Max(0, (inner.Width - (mainW + g + rightW)) / 2);
                     int y = inner.Y + Math.Max(0, (inner.Height - h) / 2);
@@ -144,13 +148,14 @@ namespace YtDlpGui
             {
                 if (layout == WindowLayout.MainAndLinks) menu.Items.Add(new Separator());
                 // the picture goes in the header (menu icons are squeezed into a 16-pixel box)
-                var item = new MenuItem
+                var item = new AccessibleMenuItem
                 {
                     Header = Ui.Row(12, Picture(layout).With(p => p.VerticalAlignment = VerticalAlignment.Center),
                                         Ui.Column(1, new TextBlock { Text = name, Foreground = Ui.B(Ui.Text) },
                                                      new TextBlock { Text = desc, FontSize = 11.5, Foreground = Ui.B(Ui.Muted) })),
                     Padding = new Thickness(10, 6),
                 };
+                Avalonia.Automation.AutomationProperties.SetName(item, name + ": " + desc);   // what VoiceOver reads
                 var l = layout;
                 item.Click += (s, e) => apply(l);
                 menu.Items.Add(item);

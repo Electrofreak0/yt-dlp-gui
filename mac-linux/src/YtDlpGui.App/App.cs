@@ -40,6 +40,19 @@ namespace YtDlpGui
                     new Setter(TemplatedControl.PaddingProperty, new Thickness(12, 0, 12, 0)),
                 },
             });
+            // macOS app menu: Avalonia's default shows "About Avalonia". An app menu set here, before startup finishes
+            // (the code equivalent of NativeMenu.Menu in App.axaml), replaces it with this app's own About.
+            var about = new NativeMenuItem("About yt-dlp GUI");
+            about.Click += async (s, e) =>
+            {
+                if ((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is Window main)
+                    await MessageDialog.Show(main,
+                        $"yt-dlp GUI {typeof(App).Assembly.GetName().Version?.ToString(3)}\n\n" +
+                        "A desktop front end for yt-dlp (github.com/yt-dlp/yt-dlp).\n" +
+                        "Uses ffmpeg and Deno, downloaded on first launch.\n\n" +
+                        "Source: github.com/Electrofreak0/yt-dlp-gui");
+            };
+            NativeMenu.SetMenu(this, new NativeMenu { about });
             Ui.ApplyResources(Resources);
             Resources["ContentControlThemeFontFamily"] = new FontFamily("fonts:Inter#Inter");
         }

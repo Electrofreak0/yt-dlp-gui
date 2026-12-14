@@ -127,6 +127,14 @@ namespace YtDlpGui
         /// -f for "Video + audio": best video up to the chosen height plus the chosen audio, falling back step by
         /// step (drop the codec preference, then the language) and finally to a single file with both.
         /// </summary>
+        /// <summary>
+        /// "QuickTime-compatible" is on and the container is one QuickTime opens. YouTube's best streams are often AV1
+        /// video and Opus audio, which QuickTime Player can't play (AV1 only on M3 and later Macs; Opus in MP4 not at all).
+        /// H.264 + AAC plays everywhere, but YouTube only offers H.264 up to 1080p.
+        /// </summary>
+        public static bool QuickTime(Settings s) => s.QuickTime && (s.Container == "mp4" || s.Container == "mov");
+        const string H264 = "[vcodec^=avc1]", Aac = "[acodec^=mp4a]";
+
         public static string VideoFormatSelector(Settings s)
         {
             bool worst = s.Quality == "worst";
@@ -140,6 +148,16 @@ namespace YtDlpGui
 
             var alts = new List<string>();
             void Add(string x) { if (!alts.Contains(x)) alts.Add(x); }
+            if (QuickTime(s))
+            {
+                // H.264 video first; AAC audio too unless the audio is re-encoded anyway (then any source will do)
+                string v = (worst ? "wv*" : "bv*") + h + H264;
+                string qa = s.VideoAudioCodec == "copy" || string.IsNullOrEmpty(s.VideoAudioCodec) ? Aac : "";
+                Add($"{v}+{kw}{qa}{lang}");
+                Add($"{v}+{kw}{qa}");
+                Add($"{v}+{kw}{lang}");
+                Add($"{v}+{kw}");
+            }
             // separate video + audio, most specific first: container-compatible video, then any video;
             // the chosen audio codec + language, then language only, codec only, any audio
             foreach (string vf in cf.Length > 0 ? new[] { cf, "" } : new[] { "" })
@@ -180,6 +198,7 @@ namespace YtDlpGui
             string v = worst ? "wv" : "bv", b = worst ? "w" : "b";
             var alts = new List<string>();
             void Add(string x) { if (!alts.Contains(x)) alts.Add(x); }
+            if (QuickTime(s)) { Add(v + h + H264); Add(v + H264); }
             Add(v + h + cf); Add(v + h); Add(v + cf); Add(v);
             Add(b + h + cf); Add(b + h); Add(b);
             return string.Join("/", alts);

@@ -108,7 +108,7 @@ namespace YtDlpGui
             : base("Links", "Links", "One row per link · preview on the right", 780, 440)
         {
             this.links = links;
-            MinWidth = 640; MinHeight = 260;
+            MinWidth = 500; MinHeight = 260;
             var scroll = new ScrollViewer
             {
                 Content = links, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
@@ -253,7 +253,13 @@ namespace YtDlpGui
         public LinkRow(string text, string placeholderText, string rowTip)
         {
             Height = RowHeight;
-            ColumnDefinitions = new ColumnDefinitions($"*,12,{TileW.ToString(CultureInfo.InvariantCulture)}");
+            // the link fields get a fair share of a narrow window; the preview shrinks down to 250 and grows up to its full width
+            ColumnDefinitions = new ColumnDefinitions
+            {
+                new ColumnDefinition(1.25, GridUnitType.Star) { MinWidth = 200 },
+                new ColumnDefinition(12, GridUnitType.Pixel),
+                new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 250, MaxWidth = TileW },
+            };
             Box = Ui.Field(placeholderText).With(b => b.Text = text ?? "").Tip(rowTip);
             NameBox = Ui.Field(NamePlaceholder).Tip(NameTip);
             NameBox.IsVisible = Url.Length > 0;

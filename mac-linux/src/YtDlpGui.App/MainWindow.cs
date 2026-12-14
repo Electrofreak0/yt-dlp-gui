@@ -59,7 +59,7 @@ namespace YtDlpGui
         ComboBox qualityBox, containerBox, audioFmtBox, audioModeBox, audioQBox, cookiesBox, vaSourceBox, vaCodecBox, vaModeBox, vaQBox;
         RadioButton modeVideo, modeVideoOnly, modeAudio, modeCustom;
         ToggleSwitch playlistChk, playlistFolderChk, writeSubsChk, autoSubsChk, embedSubsChk, thumbChk, metaChk, chaptersChk,
-                     restrictChk, noOverwriteChk, preCheckChk, autoUpdateChk, autoFfmpegChk, autoDenoChk;
+                     restrictChk, noOverwriteChk, preCheckChk, autoUpdateChk, autoFfmpegChk, autoDenoChk, qtChk;
         Button runBtn, cancelBtn, previewBtn, depBtn, reinstallBtn;
         ProgressBar progress;
         TextBlock stepLabel, detailLabel, status, depStatus, audioHint, vaHint;
@@ -77,7 +77,7 @@ namespace YtDlpGui
             if (Ui.AppIcon != null) Icon = Ui.AppIcon;
             Background = Ui.B(Ui.Bg);
             Width = 980; Height = 740;
-            MinWidth = 860; MinHeight = 640;
+            MinWidth = 780; MinHeight = 640;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
             settings = Settings.Load();
@@ -125,10 +125,10 @@ namespace YtDlpGui
                 Padding = new Thickness(0),
                 Items =
                 {
-                    new TabItem { Header = "Paths", Content = BuildPathsTab() },
-                    new TabItem { Header = "Format", Content = BuildFormatTab() },
-                    new TabItem { Header = "Subtitles & Metadata", Content = BuildSubsTab() },
-                    new TabItem { Header = "Advanced", Content = BuildAdvancedTab() },
+                    new AccessibleTabItem { Header = "Paths", Content = BuildPathsTab() },
+                    new AccessibleTabItem { Header = "Format", Content = BuildFormatTab() },
+                    new AccessibleTabItem { Header = "Subtitles & Metadata", Content = BuildSubsTab() },
+                    new AccessibleTabItem { Header = "Advanced", Content = BuildAdvancedTab() },
                 },
             };
 
@@ -192,7 +192,7 @@ namespace YtDlpGui
             var presets = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
             foreach (var t in Templates)
             {
-                var item = new MenuItem { Header = t };
+                var item = new AccessibleMenuItem { Header = t };
                 item.Click += (s, e) => templateBox.Text = t;
                 presets.Items.Add(item);
             }
@@ -206,7 +206,7 @@ namespace YtDlpGui
                 .Tip("Each time the app starts, check for a newer stable yt-dlp and install it. Downloads are checksum-verified.");
             autoFfmpegChk = Ui.Toggle("Download ffmpeg automatically if missing")
                 .Tip($"If ffmpeg isn't installed and no location is set, download it ({Deps.FfmpegSize}, one time).");
-            autoDenoChk = Ui.Toggle("Download Deno (JavaScript runtime needed for YouTube) if missing")
+            autoDenoChk = Ui.Toggle("Download Deno (needed for YouTube) if missing")
                 .Tip("Download Deno, the JavaScript runtime yt-dlp uses for YouTube. Without it some YouTube formats may be missing.");
             depBtn = Ui.Btn("Check / update now", () => StartDepCheck(false, false), "Check for a newer yt-dlp and download anything that's missing, right now.");
             reinstallBtn = Ui.Btn("Reinstall all", async () =>
@@ -217,7 +217,7 @@ namespace YtDlpGui
             }, "Choose which of yt-dlp, ffmpeg and Deno to download again, replacing the current copies.");
             var versionsBtn = Ui.Btn("Show versions", CheckTools, "Show the installed versions of yt-dlp, ffmpeg and Deno, and where they are.");
             var folderBtn = Ui.Btn("Open folder", () => { Directory.CreateDirectory(Deps.BinDir); OpenFolder(Deps.BinDir); }, "Open the folder where this app keeps yt-dlp, ffmpeg and Deno.");
-            var btnGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("180,180"), RowDefinitions = new RowDefinitions("Auto,Auto"), VerticalAlignment = VerticalAlignment.Top };
+            var btnGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("170,170"), RowDefinitions = new RowDefinitions("Auto,Auto"), VerticalAlignment = VerticalAlignment.Top };
             foreach (var (b, r, c) in new[] { (depBtn, 0, 0), (reinstallBtn, 0, 1), (versionsBtn, 1, 0), (folderBtn, 1, 1) })
             {
                 b.HorizontalAlignment = HorizontalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Center; b.Margin = new Thickness(3);
@@ -250,7 +250,12 @@ namespace YtDlpGui
             qualityBox = Ui.Combo(Qualities, 110).Tip("Highest video resolution to download. 'best' takes the highest available; 'worst' the smallest.");
             containerBox = Ui.Combo(Containers, 120).Tip("File type of the finished video. MP4 plays almost everywhere; MKV accepts every codec; " +
                                                            "MOV is for Apple apps (QuickTime can't play MOV files over about 12 h 25 min).");
-            videoGroup = Ui.Section("Video", Ui.Wrap(Ui.Pair("Max resolution:", qualityBox), Ui.Pair("Container:", containerBox).With(p => p.Margin = new Thickness(16, 0, 0, 0))));
+            qtChk = Ui.Toggle("QuickTime-compatible (H.264 + AAC)").Tip(
+                "Prefer H.264 video and AAC audio so the file plays in QuickTime Player, Photos, iPhone and iPad. " +
+                "Without it, YouTube's best quality is often AV1 video with Opus audio, which QuickTime can't play. " +
+                "YouTube offers H.264 only up to 1080p; higher resolutions need this turned off. Applies to MP4 and MOV.");
+            videoGroup = Ui.Section("Video", Ui.Wrap(Ui.Pair("Max resolution:", qualityBox), Ui.Pair("Container:", containerBox).With(p => p.Margin = new Thickness(16, 0, 0, 0)),
+                                                     qtChk.With(t => t.Margin = new Thickness(16, -6, 0, -6))));
 
             // audio track of Video + audio
             vaSourceBox = Ui.Combo(VaSources, 170).Tip("Which audio track to download. YouTube usually offers AAC (m4a) and Opus; Best picks the higher quality one. " +
@@ -271,6 +276,7 @@ namespace YtDlpGui
             vaCodecBox.SelectionChanged += (s, e) => UpdateVaState();
             vaQBox.SelectionChanged += (s, e) => UpdateVaState();
             containerBox.SelectionChanged += (s, e) => FillVaCodecs(VaCodec);
+            containerBox.SelectionChanged += (s, e) => UpdateQuickTimeState();
 
             // audio extraction
             audioFmtBox = Ui.Combo(AudioFormats, 110).Tip("Audio file type. MP3 and M4A play everywhere. Opus is smallest for the quality and is copied from YouTube " +
@@ -385,7 +391,7 @@ namespace YtDlpGui
             modeVideo.IsChecked = s.Mode == "video"; modeVideoOnly.IsChecked = s.Mode == "videoonly";
             modeAudio.IsChecked = s.Mode == "audio"; modeCustom.IsChecked = s.Mode == "custom";
             if (modeVideoOnly.IsChecked != true && modeAudio.IsChecked != true && modeCustom.IsChecked != true) modeVideo.IsChecked = true;
-            SetCombo(qualityBox, s.Quality); SetCombo(containerBox, s.Container);
+            SetCombo(qualityBox, s.Quality); SetCombo(containerBox, s.Container); qtChk.IsChecked = s.QuickTime;
             SetCombo(audioFmtBox, s.AudioFormat);
             LoadAudioQuality(s);
             customFmtBox.Text = s.CustomFormat;
@@ -414,7 +420,7 @@ namespace YtDlpGui
                 FfmpegPath = T(ffmpegBox), YtDlpPath = T(ytdlpBox), OutputDir = T(outDirBox),
                 FilenameTemplate = T(templateBox),
                 Mode = modeAudio.IsChecked == true ? "audio" : modeCustom.IsChecked == true ? "custom" : modeVideoOnly.IsChecked == true ? "videoonly" : "video",
-                Quality = ComboText(qualityBox), Container = ComboText(containerBox),
+                Quality = ComboText(qualityBox), Container = ComboText(containerBox), QuickTime = qtChk.IsChecked == true,
                 AudioFormat = ComboText(audioFmtBox), AudioQualityMode = AudioModeIsCbr ? "CBR" : "VBR", AudioQuality = ComboText(audioQBox).Split(' ')[0],
                 CustomFormat = T(customFmtBox),
                 VideoAudioSource = VaSourceKeys[Math.Max(0, vaSourceBox.SelectedIndex)], VideoAudioLang = T(vaLangBox).Trim(),
@@ -522,11 +528,20 @@ namespace YtDlpGui
             if (videoGroup == null) return;
             bool video = modeVideo.IsChecked == true, vonly = modeVideoOnly.IsChecked == true, audio = modeAudio.IsChecked == true, custom = modeCustom.IsChecked == true;
             qualityBox.IsEnabled = video || vonly;
+            UpdateQuickTimeState();
             // only the cards for the chosen mode are shown
             videoGroup.IsVisible = video || vonly || custom;
             vAudioGroup.IsVisible = video;
             audioGroup.IsVisible = audio;
             customGroup.IsVisible = custom;
+        }
+
+        /// <summary>The QuickTime option only applies to Video + audio / Video only saved as MP4 or MOV.</summary>
+        void UpdateQuickTimeState()
+        {
+            if (qtChk == null || containerBox == null || modeVideo == null) return;
+            string c = ComboText(containerBox);
+            qtChk.IsEnabled = (modeVideo.IsChecked == true || modeVideoOnly.IsChecked == true) && (c == "mp4" || c == "mov");
         }
 
         // =============================================================== logging

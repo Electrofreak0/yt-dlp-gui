@@ -21,11 +21,12 @@ See [Releases](../../releases) for ready-to-run builds:
 
 | System | File |
 |---|---|
+| Windows 10/11 | `ytdlp-gui-<version>-windows.zip`: unzip and run `yt-dlp GUI.exe` (no install needed) |
 | macOS, Apple Silicon (M1 or later), macOS 12+ | `ytdlp-gui-<version>-macos-arm64.zip`, then run `bash install-mac.sh` |
 | Linux x64 | `ytdlp-gui-<version>-linux-x64.tar.gz` |
 | Linux ARM64 | `ytdlp-gui-<version>-linux-arm64.tar.gz` |
 
-The Mac and Linux builds are self-contained (.NET doesn't need to be installed).
+The Windows build uses .NET Framework 4.8, which comes with Windows. The Mac and Linux builds are self-contained (.NET doesn't need to be installed).
 Install steps are in [mac-linux/README.txt](mac-linux/README.txt).
 
 ## Source

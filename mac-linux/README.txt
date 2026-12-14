@@ -1,4 +1,4 @@
-yt-dlp GUI 2.0 for macOS (Apple Silicon) and Linux
+yt-dlp GUI 2.0.1 for macOS (Apple Silicon) and Linux
 ====================================================
 
 This is a cross-platform version of the Windows yt-dlp GUI. It has the same features:
@@ -9,7 +9,7 @@ its own data folder. Each download is checked against its published SHA-256 chec
 
 macOS (M1 or later, macOS 12+)
 ------------------------------
-1. Unzip ytdlp-gui-2.0.0-macos-arm64.zip.
+1. Unzip ytdlp-gui-2.0.1-macos-arm64.zip.
 2. Open Terminal, type "bash " (with a space), drag install-mac.sh onto the window,
    and press Return.
    This copies the app to Applications. The app isn't notarized by Apple, so the
@@ -20,12 +20,21 @@ macOS (M1 or later, macOS 12+)
 Settings and tools are kept in ~/Library/Application Support/ytdlp-gui.
 If ffmpeg is installed with Homebrew (brew install ffmpeg), the app uses that copy.
 
+Browser cookies on a Mac (Advanced tab > Cookies from browser):
+- Safari: macOS only lets apps read Safari's cookies with Full Disk Access. If the app
+  can't read them, it offers to open System Settings > Privacy & Security >
+  Full Disk Access. Turn on "yt-dlp GUI" there, then quit and reopen the app.
+  If you reinstall the app, you may need to turn it on again.
+- Chrome, Edge, Brave, Opera, Vivaldi: the first time, macOS asks to let "security" use
+  "<browser> Safe Storage" from your keychain. Enter your Mac password and click
+  Always Allow.
+
 Linux (x64 or arm64)
 --------------------
-1. tar -xzf ytdlp-gui-2.0.0-linux-x64.tar.gz      (use linux-arm64 on ARM)
-2. Run it in place:    ./ytdlp-gui-2.0.0-linux-x64/ytdlp-gui
+1. tar -xzf ytdlp-gui-2.0.1-linux-x64.tar.gz      (use linux-arm64 on ARM)
+2. Run it in place:    ./ytdlp-gui-2.0.1-linux-x64/ytdlp-gui
    Or install it for your user, with an app-menu entry:
-                       bash ytdlp-gui-2.0.0-linux-x64/install-linux.sh
+                       bash ytdlp-gui-2.0.1-linux-x64/install-linux.sh
    (Uninstall: run install-linux.sh --uninstall.)
 
 The app needs X11 or XWayland, plus fontconfig. Both are present on normal desktop

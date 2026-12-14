@@ -5,7 +5,7 @@
     <RootNamespace>YtDlpGui</RootNamespace>
     <AssemblyName>ytdlp-gui</AssemblyName>
     <Product>yt-dlp GUI</Product>
-    <Version>2.0.0</Version>
+    <Version>2.0.1</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

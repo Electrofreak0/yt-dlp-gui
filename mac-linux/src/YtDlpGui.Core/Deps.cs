@@ -86,10 +86,12 @@ namespace YtDlpGui
 
         // ------------------------------------------------------------ network
         /// <summary>Where a URL redirects to (without following it).</summary>
+        /// <remarks>Uses GET and stops after the headers: ffmpeg.martin-riedl.de answers HEAD on its
+        /// /redirect/latest/ links with 404 and only redirects GET requests. No body is downloaded.</remarks>
         static async Task<string> RedirectTarget(string url, CancellationToken ct)
         {
-            using var req = new HttpRequestMessage(HttpMethod.Head, url);
-            using var resp = await HttpNoRedirect.SendAsync(req, ct).ConfigureAwait(false);
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            using var resp = await HttpNoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             var loc = resp.Headers.Location;
             if (loc == null) throw new Exception($"No redirect from {url} (HTTP {(int)resp.StatusCode}).");
             return loc.IsAbsoluteUri ? loc.ToString() : new Uri(new Uri(url), loc).ToString();

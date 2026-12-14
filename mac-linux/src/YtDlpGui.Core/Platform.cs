@@ -82,6 +82,38 @@ namespace YtDlpGui
             Launch(IsMac ? "open" : "xdg-open", url);
         }
 
+        public enum Access { Ok, Denied, NotFound }
+
+        /// <summary>
+        /// macOS: whether this app may read Safari's cookies. Safari keeps them in its sandbox container, which macOS
+        /// only lets apps read once they have Full Disk Access (System Settings › Privacy & Security). yt-dlp runs as
+        /// a child of this app, so it gets the same answer.
+        /// </summary>
+        public static Access SafariCookiesAccess()
+        {
+            if (!IsMac) return Access.Ok;
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string container = Path.Combine(home, "Library/Containers/com.apple.Safari");
+            foreach (var f in new[] { Path.Combine(container, "Data/Library/Cookies/Cookies.binarycookies"),
+                                      Path.Combine(home, "Library/Cookies/Cookies.binarycookies") })
+            {
+                try { using (File.OpenRead(f)) return Access.Ok; }
+                catch (UnauthorizedAccessException) { return Access.Denied; }
+                catch (IOException) { }   // not there; try the next place
+            }
+            // the files may simply be hidden from us: listing Safari's container is refused without Full Disk Access
+            try { Directory.GetFileSystemEntries(container); }
+            catch (UnauthorizedAccessException) { return Access.Denied; }
+            catch (IOException) { }
+            return Access.NotFound;
+        }
+
+        /// <summary>macOS: open System Settings at Privacy & Security › Full Disk Access.</summary>
+        public static void OpenFullDiskAccessSettings()
+        {
+            if (IsMac) Launch("/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles");
+        }
+
         static void Launch(string exe, params string[] args)
         {
             try

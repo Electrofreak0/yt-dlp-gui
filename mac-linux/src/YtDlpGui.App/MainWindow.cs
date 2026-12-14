@@ -341,6 +341,12 @@ namespace YtDlpGui
             rateBox = Ui.Field(width: 110).Tip("Maximum download speed, e.g. 2M (2 MB/s) or 500K. Leave blank for no limit.");
             cookiesBox = Ui.Combo(Browsers, 160).Tip("Use your browser's cookies for videos that need you to be signed in (age-restricted or members-only)." +
                                                      (Platform.IsMac ? " Safari needs Full Disk Access for this app (System Settings › Privacy & Security)." : " Close the browser first."));
+            cookiesBox.SelectionChanged += async (_, __) =>
+            {
+                if (loadingUi) return;
+                var b = cookiesBox.SelectedItem?.ToString();
+                if (b != null && b != "(none)") await CheckCookieAccess(b, false);
+            };
             archiveBox = Ui.Field("Optional text file that records downloaded IDs so they are skipped next time.")
                 .Tip("A text file that records every downloaded video ID. Videos already listed in it are skipped next time.");
             extraBox = Ui.Field().Tip("Any other yt-dlp options, passed exactly as typed.");
@@ -393,7 +399,7 @@ namespace YtDlpGui
             subLangsBox.Text = s.SubLangs;
             thumbChk.IsChecked = s.EmbedThumbnail; metaChk.IsChecked = s.EmbedMetadata; chaptersChk.IsChecked = s.EmbedChapters;
             restrictChk.IsChecked = s.RestrictFilenames; noOverwriteChk.IsChecked = s.NoOverwrites; preCheckChk.IsChecked = s.PreCheck;
-            archiveBox.Text = s.DownloadArchive; rateBox.Text = s.RateLimit; SetCombo(cookiesBox, s.CookiesBrowser);
+            archiveBox.Text = s.DownloadArchive; rateBox.Text = s.RateLimit; loadingUi = true; SetCombo(cookiesBox, s.CookiesBrowser); loadingUi = false;
             extraBox.Text = s.ExtraArgs;
             autoUpdateChk.IsChecked = s.AutoUpdate; autoFfmpegChk.IsChecked = s.AutoFfmpeg; autoDenoChk.IsChecked = s.AutoDeno;
         }
@@ -588,8 +594,49 @@ namespace YtDlpGui
             ShowTool(outWin);
         }
 
+        static readonly HashSet<string> ChromiumBrowsers = new HashSet<string> { "chrome", "edge", "brave", "opera", "chromium", "vivaldi" };
+        bool keychainHintShown, loadingUi;
+
+        /// <summary>
+        /// macOS: browser cookies need permissions the app can't download. Safari needs Full Disk Access (checked here,
+        /// with a button that opens the right Settings page); Chromium browsers make macOS ask for the keychain once.
+        /// Returns false when Safari cookies can't be read and the user chose to fix that first.
+        /// </summary>
+        async Task<bool> CheckCookieAccess(string browser, bool beforeDownload)
+        {
+            if (!Platform.IsMac) return true;
+            if (browser == "safari")
+            {
+                var a = Platform.SafariCookiesAccess();
+                if (a == Platform.Access.Ok) return true;
+                if (a == Platform.Access.NotFound)
+                {
+                    Log("Safari has no saved cookies on this Mac (sign in to the site in Safari first).\n", Err);
+                    return true;
+                }
+                Log("Safari cookies can't be read: this app needs Full Disk Access.\n", Err);
+                bool open = await MessageDialog.Ask(this,
+                    "To use Safari's cookies, macOS requires Full Disk Access for this app.\n\n" +
+                    "1. Click Open Settings (Privacy & Security › Full Disk Access).\n" +
+                    "2. Turn on \"yt-dlp GUI\". If it isn't listed, click + and choose it from Applications.\n" +
+                    "3. Quit and reopen yt-dlp GUI.\n\n" +
+                    (beforeDownload ? "Without it, downloads that need you to be signed in will fail." : "Or pick another browser for cookies."),
+                    true, "Open Settings", beforeDownload ? "Download anyway" : "Not now");
+                if (open) { Platform.OpenFullDiskAccessSettings(); return false; }
+                return true;
+            }
+            if (ChromiumBrowsers.Contains(browser) && !keychainHintShown)
+            {
+                keychainHintShown = true;
+                Log($"macOS may ask to let \"security\" use \"{(browser == "edge" ? "Microsoft Edge" : char.ToUpper(browser[0]) + browser.Substring(1))} Safe Storage\" " +
+                    "in your keychain; yt-dlp needs it to decrypt the browser's cookies. Enter your Mac password and click Always Allow.\n", MutedB);
+            }
+            return true;
+        }
+
         async Task<bool> ValidateSettings(Settings s)
         {
+            if (s.CookiesBrowser != "(none)" && !await CheckCookieAccess(s.CookiesBrowser, true)) return false;
             var ff = s.FfmpegPath.Trim();
             if (ff.Length > 0 && !File.Exists(ff) && !Directory.Exists(ff)) { await Error("ffmpeg location does not exist:\n" + ff); return false; }
             var yt = s.YtDlpPath.Trim();

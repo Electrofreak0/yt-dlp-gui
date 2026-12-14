@@ -14,7 +14,10 @@ namespace YtDlpGui
 {
     /// <summary>
     /// Keeps yt-dlp, ffmpeg/ffprobe and Deno in the app's data folder (bin/).
-    ///  * yt-dlp: latest stable release from github.com/yt-dlp/yt-dlp (yt-dlp_macos, yt-dlp_linux, yt-dlp_linux_aarch64).
+    ///  * yt-dlp: latest stable release from github.com/yt-dlp/yt-dlp. On macOS the unpacked build (yt-dlp_macos.zip,
+    ///    a folder with the program and its _internal/ libraries), which starts in well under a second; the single-file
+    ///    yt-dlp_macos unpacks itself to a temp folder on every run, which made each link preview several seconds slower.
+    ///    Linux: yt-dlp_linux / yt-dlp_linux_aarch64.
     ///  * ffmpeg + ffprobe: macOS (Apple Silicon) from ffmpeg.martin-riedl.de release builds;
     ///    Linux from github.com/yt-dlp/FFmpeg-Builds (linux64 / linuxarm64, with yt-dlp's patches).
     ///  * Deno: latest release from github.com/denoland/deno.
@@ -26,14 +29,16 @@ namespace YtDlpGui
         public static readonly string BinDir = Path.Combine(Platform.DataDir, "bin");
         public static readonly string StateFile = Path.Combine(Platform.DataDir, "versions.txt");
 
-        public static string YtDlpPath => Path.Combine(BinDir, Platform.Exe("yt-dlp"));
+        public static string YtDlpPath => Platform.IsMac ? Path.Combine(YtDlpMacDir, "yt-dlp_macos") : Path.Combine(BinDir, Platform.Exe("yt-dlp"));
+        /// <summary>macOS: folder holding the unpacked yt-dlp (yt-dlp_macos + _internal/).</summary>
+        static string YtDlpMacDir => Path.Combine(BinDir, "yt-dlp_macos");
         public static string FfmpegPath => Path.Combine(BinDir, Platform.Exe("ffmpeg"));
         public static string FfprobePath => Path.Combine(BinDir, Platform.Exe("ffprobe"));
         public static string DenoPath => Path.Combine(BinDir, Platform.Exe("deno"));
 
         /// <summary>yt-dlp's standalone build for this computer.</summary>
         static string YtDlpAsset =>
-            Platform.IsMac ? "yt-dlp_macos"
+            Platform.IsMac ? "yt-dlp_macos.zip"
             : Platform.IsLinux ? (Platform.IsArm ? "yt-dlp_linux_aarch64" : "yt-dlp_linux")
             : (Platform.IsArm ? "yt-dlp_arm64.exe" : "yt-dlp.exe");
 
@@ -43,7 +48,7 @@ namespace YtDlpGui
             : "deno-x86_64-pc-windows-msvc.zip";
 
         /// <summary>Approximate download sizes, for the Reinstall window.</summary>
-        public static string YtDlpSize => Platform.IsMac ? "about 35 MB" : "about 35 MB";
+        public static string YtDlpSize => Platform.IsMac ? "about 55 MB" : "about 35 MB";
         public static string FfmpegSize => Platform.IsMac ? "about 50 MB" : "about 110 MB";
         public static string DenoSize => "about 45 MB";
 
@@ -201,6 +206,46 @@ namespace YtDlpGui
             if (missing.Count > 0) throw new Exception("Archive did not contain: " + string.Join(", ", missing));
         }
 
+        /// <summary>
+        /// Unpack a whole .zip into a fresh folder next to <paramref name="dest"/>, keeping the file permissions stored
+        /// in the archive, check that <paramref name="mainExe"/> is there and runnable, then swap it in for the old
+        /// folder. Until the swap, the old copy stays untouched, so a failed or cancelled update changes nothing.
+        /// </summary>
+        static void ReplaceFolderFromZip(string zipPath, string dest, string mainExe)
+        {
+            string fresh = dest + ".new", old = dest + ".old";
+            TryDeleteDir(fresh);
+            TryDeleteDir(old);
+            Directory.CreateDirectory(fresh);
+            string root = Path.GetFullPath(fresh) + Path.DirectorySeparatorChar;
+            using (var zip = ZipFile.OpenRead(zipPath))
+            {
+                foreach (var e in zip.Entries)
+                {
+                    string target = Path.GetFullPath(Path.Combine(fresh, e.FullName));
+                    if (!target.StartsWith(root, StringComparison.Ordinal))
+                        throw new Exception("The archive contains a path outside its folder; refusing to install it.");
+                    if (e.FullName.EndsWith("/")) { Directory.CreateDirectory(target); continue; }
+                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    e.ExtractToFile(target, true);
+                    int mode = (e.ExternalAttributes >> 16) & 0x1FF;   // Unix permission bits, as stored by zip
+                    if (mode != 0 && !OperatingSystem.IsWindows())
+                        try { File.SetUnixFileMode(target, (UnixFileMode)mode | UnixFileMode.UserRead | UnixFileMode.UserWrite); } catch (Exception) { }
+                }
+            }
+            string exe = Path.Combine(fresh, mainExe);
+            if (!File.Exists(exe)) { TryDeleteDir(fresh); throw new Exception("Archive did not contain: " + mainExe); }
+            Platform.MakeExecutable(exe);
+            if (Directory.Exists(dest)) Directory.Move(dest, old);
+            Directory.Move(fresh, dest);
+            TryDeleteDir(old);
+        }
+
+        static void TryDeleteDir(string p)
+        {
+            try { if (Directory.Exists(p)) Directory.Delete(p, true); } catch (Exception) { }
+        }
+
         /// <summary>Install the named programs from a .tar.xz (Linux; uses the system's tar, which handles xz).</summary>
         static void ExtractFromTarXz(string archive, params string[] names)
         {
@@ -244,7 +289,16 @@ namespace YtDlpGui
             string baseUrl = $"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/";
             string sums = await FetchText(baseUrl + "SHA2-256SUMS", ct).ConfigureAwait(false);
             var (tmp, sha) = await Download(baseUrl + YtDlpAsset, "yt-dlp", progress, ct).ConfigureAwait(false);
-            try { Verify(sha, ChecksumFor(sums, YtDlpAsset), YtDlpAsset); ReplaceFile(tmp, YtDlpPath); }
+            try
+            {
+                Verify(sha, ChecksumFor(sums, YtDlpAsset), YtDlpAsset);
+                if (Platform.IsMac)
+                {
+                    ReplaceFolderFromZip(tmp, YtDlpMacDir, "yt-dlp_macos");
+                    TryDelete(Path.Combine(BinDir, "yt-dlp"));   // the single-file build that earlier versions used
+                }
+                else ReplaceFile(tmp, YtDlpPath);
+            }
             finally { TryDelete(tmp); }
             state["yt-dlp"] = tag;
             SaveState(state);
@@ -346,7 +400,7 @@ namespace YtDlpGui
             var s = LoadState();
             string V(string key, string path) =>
                 File.Exists(path) ? (s.TryGetValue(key, out var v) ? v : "installed")
-                : FindOnPath(Path.GetFileName(path)) != null ? "using system copy" : "not installed";
+                : FindOnPath(Platform.Exe(key)) != null ? "using system copy" : "not installed";
             return $"yt-dlp: {V("yt-dlp", YtDlpPath)}   ·   ffmpeg: {V("ffmpeg", FfmpegPath)}   ·   Deno: {V("deno", DenoPath)}";
         }
 

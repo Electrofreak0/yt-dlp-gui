@@ -1,6 +1,7 @@
 * text=auto
-
-Makefile* text whitespace=-tab-in-indent
 *.sh text eol=lf
-*.md diff=markdown
-*.py diff=python
+*.desktop text eol=lf
+*.plist text eol=lf
+*.sln text eol=crlf
+*.png binary
+*.icns binary

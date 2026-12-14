@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=yt-dlp GUI
+GenericName=Video Downloader
+Comment=Download video and audio from YouTube and 1,000+ sites
+Exec=ytdlp-gui
+Icon=ytdlp-gui
+Terminal=false
+Categories=AudioVideo;Network;
+StartupWMClass=ytdlp-gui

@@ -16,8 +16,9 @@ macOS (M1 or later, macOS 12+)
    You only need to do this once.
 
 Built on your own computer instead (packaging/build-packages.sh on Linux or Windows)?
-That copy isn't signed: use the .zip, and run its install-mac.sh in Terminal
-("bash install-mac.sh"), which signs the app on your Mac and installs it.
+That copy isn't signed. Either run the .zip's install-mac.sh in Terminal
+("bash install-mac.sh"), which signs the app on your Mac and installs it, or turn
+the unpacked .zip into a signed .dmg on a Mac with packaging/macos/make-dmg.sh.
 
 Settings and tools are kept in ~/Library/Application Support/ytdlp-gui.
 If ffmpeg is installed with Homebrew (brew install ffmpeg), the app uses that copy.

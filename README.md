@@ -22,9 +22,11 @@ See [Releases](../../releases) for ready-to-run builds:
 | System | File |
 |---|---|
 | Windows 10/11 | `ytdlp-gui-<version>-windows.zip`: unzip and run `yt-dlp GUI.exe` (no install needed) |
-| macOS, Apple Silicon (M1 or later), macOS 12+ | `ytdlp-gui-<version>-macos-arm64.zip`, then run `bash install-mac.sh` |
+| macOS, Apple Silicon (M1 or later), macOS 12+ | `ytdlp-gui-<version>-macos-arm64.dmg`: drag the app to Applications. First launch: System Settings › Privacy & Security › **Open Anyway** (the app isn't notarized by Apple) |
 | Linux x64 | `ytdlp-gui-<version>-linux-x64.tar.gz` |
 | Linux ARM64 | `ytdlp-gui-<version>-linux-arm64.tar.gz` |
+
+Mac and Linux packages are built by GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) and attached to the release when a version tag (`v2.0.4`, …) is pushed.
 
 The Windows build uses .NET Framework 4.8, which comes with Windows. The Mac and Linux builds are self-contained (.NET doesn't need to be installed).
 Install steps are in [mac-linux/README.txt](mac-linux/README.txt).

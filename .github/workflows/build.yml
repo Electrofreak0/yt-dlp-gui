@@ -1,0 +1,67 @@
+# Builds the macOS and Linux apps.
+#  - Every push to master that touches the app: packages are uploaded as workflow artifacts
+#    (Actions tab > the run > Artifacts).
+#  - Pushing a tag like v2.0.4: the same packages are also attached to a GitHub release for that tag.
+# The Mac app is built on GitHub's Apple Silicon runner, where it is signed (ad hoc) and packed in a .dmg,
+# so it opens without Terminal. It is not notarized: the first launch needs Privacy & Security > Open Anyway.
+name: Build Mac and Linux apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['mac-linux/**', '.github/workflows/build.yml']
+    tags: ['v*']
+
+permissions:
+  contents: write   # only used to attach files to a release when a tag is pushed
+
+jobs:
+  macos:
+    runs-on: macos-14   # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build, sign and package (.dmg and .zip)
+        working-directory: mac-linux
+        run: bash packaging/build-packages.sh osx-arm64
+      - name: Check the app's signature and architecture
+        working-directory: mac-linux
+        run: |
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/ytdlp-dmg dist/*.dmg
+          APP="/tmp/ytdlp-dmg/yt-dlp GUI.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo -archs "$APP/Contents/MacOS/ytdlp-gui"
+          plutil -lint "$APP/Contents/Info.plist"
+          hdiutil detach -quiet /tmp/ytdlp-dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytdlp-gui-macos-arm64
+          path: mac-linux/dist/*
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mac-linux/dist/*
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build and package
+        working-directory: mac-linux
+        run: bash packaging/build-packages.sh linux-x64 linux-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytdlp-gui-linux
+          path: mac-linux/dist/*
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mac-linux/dist/*

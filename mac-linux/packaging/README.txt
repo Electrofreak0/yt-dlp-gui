@@ -9,13 +9,15 @@ its own data folder. Each download is checked against its published SHA-256 chec
 
 macOS (M1 or later, macOS 12+)
 ------------------------------
-1. Unzip ytdlp-gui-2.0.3-macos-arm64.zip.
-2. Open Terminal, type "bash " (with a space), drag install-mac.sh onto the window,
-   and press Return.
-   This copies the app to Applications. The app isn't notarized by Apple, so the
-   script also removes the "downloaded from the internet" flag and signs the app on
-   this Mac. Without that, macOS says the app "is damaged" or "can't be opened".
-3. After that, open "yt-dlp GUI" from Applications or Launchpad like any other app.
+1. Open ytdlp-gui-2.0.3-macos-arm64.dmg and drag "yt-dlp GUI" onto Applications.
+2. Open it from Applications. The first time, macOS says it can't verify the app,
+   because it isn't notarized by Apple: click Done, then go to System Settings >
+   Privacy & Security, scroll down to "yt-dlp GUI was blocked" and click Open Anyway.
+   You only need to do this once.
+
+Built on your own computer instead (packaging/build-packages.sh on Linux or Windows)?
+That copy isn't signed: use the .zip, and run its install-mac.sh in Terminal
+("bash install-mac.sh"), which signs the app on your Mac and installs it.
 
 Settings and tools are kept in ~/Library/Application Support/ytdlp-gui.
 If ffmpeg is installed with Homebrew (brew install ffmpeg), the app uses that copy.

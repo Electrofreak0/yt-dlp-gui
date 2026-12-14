@@ -41,6 +41,17 @@ for RID in "${RIDS[@]}"; do
       if command -v codesign >/dev/null 2>&1; then codesign --force --deep --sign - "$APP"; fi
       (cd "$STAGE" && rm -f "$DIST/$NAME.zip" && zip -qry "$DIST/$NAME.zip" "$NAME")
       echo "   -> dist/$NAME.zip"
+      # on a Mac: also a .dmg with the signed app and an Applications shortcut to drag it onto
+      if command -v hdiutil >/dev/null 2>&1; then
+        DMGDIR="$ROOT/build/dmg"
+        rm -rf "$DMGDIR"; mkdir -p "$DMGDIR"
+        ditto "$APP" "$DMGDIR/yt-dlp GUI.app"
+        ln -s /Applications "$DMGDIR/Applications"
+        cp packaging/macos/dmg-readme.txt "$DMGDIR/Read Me.txt"
+        rm -f "$DIST/$NAME.dmg"
+        hdiutil create -quiet -volname "yt-dlp GUI $VERSION" -srcfolder "$DMGDIR" -fs HFS+ -format UDZO "$DIST/$NAME.dmg"
+        echo "   -> dist/$NAME.dmg"
+      fi
       ;;
     linux-*)
       ARCH="${RID#linux-}"
